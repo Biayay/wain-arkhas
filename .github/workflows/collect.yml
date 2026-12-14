@@ -1,0 +1,48 @@
+# Collects prices from the stores twice a day and publishes the list on GitHub Pages.
+# The app downloads it from https://<username>.github.io/<repo>/catalog.json
+name: collect prices
+on:
+  schedule:
+    - cron: "0 1,13 * * *"     # 4 am and 4 pm Saudi time
+  workflow_dispatch:            # "Run workflow" button for a run on demand
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: collect
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: install
+        working-directory: collector
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: previous list (a store that fails keeps its last prices)
+        run: |
+          mkdir -p collector/out
+          curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/catalog.json" -o collector/out/catalog.json || echo "no previous list yet"
+      - name: collect
+        working-directory: collector
+        run: node collect.mjs
+      - name: prepare site
+        run: |
+          mkdir -p site
+          cp collector/out/catalog.json collector/out/catalog.json.gz site/
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > site/updated.txt
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}

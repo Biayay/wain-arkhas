@@ -1,0 +1,9 @@
+collector/node_modules/
+collector/out/
+DerivedData/
+build/
+xcuserdata/
+.DS_Store
+# the app's code stays on this Mac only
+WainArkhas/
+WainArkhas.xcodeproj/

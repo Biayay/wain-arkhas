@@ -1,0 +1,7 @@
+{
+  "name": "wain-arkhas-collector",
+  "private": true,
+  "type": "module",
+  "scripts": { "collect": "node collect.mjs" },
+  "dependencies": { "playwright": "^1.50.0" }
+}
