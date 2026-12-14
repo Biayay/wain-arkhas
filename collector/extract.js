@@ -44,14 +44,25 @@
         const before = lines[lines.indexOf(name) - 1];
         if (before && before.length <= 22 && !/\d/.test(before) && /[A-Za-z\u0600-\u06FF]/.test(before)
             && !name.toLowerCase().includes(before.toLowerCase()) && !skip.test(before)) name = before + ' ' + name;
-        const price = Math.min(...nums), top = Math.max(...nums);
+        let price = Math.min(...nums), top = Math.max(...nums);
+        // a size picker on the card ("24 x 320مل" 67.00 / "320مل" 3.00): these are two products,
+        // not a price and a crossed-out price. Keep the size the product's name speaks of.
+        const sizeLine = l => /\d/.test(l) && /(مل|ml|لتر|\bl\b|جم|غرام|غم|\bg\b|كجم|كيلو|kg|حبة|حبه|pcs|×|\bx\b)/i.test(l) && l.length <= 20 && !/^\d+([.,]\d+)?$/.test(l);
+        const variants = [];
+        for (let i = 0; i + 1 < lines.length; i++)
+          if (sizeLine(lines[i]) && /^\d{1,5}([.,]\d{1,2})?$/.test(lines[i + 1])) variants.push([lines[i], parseFloat(lines[i + 1].replace(',', '.'))]);
+        if (variants.length >= 2) {
+          const flat = s => s.toLowerCase().replace(/\s+/g, '').replace(/[×*]/g, 'x');
+          const pick = variants.find(([s]) => flat(name).includes(flat(s))) || variants[0];
+          price = pick[1]; top = pick[1];
+        }
         const offer = lines.find(l => /(\d+\s*%|for\s+[\d.]+|\bOFF\b|خصم|بـ\s*[\d.]+)/i.test(l)) || null;
         const img = [...box.querySelectorAll('img')]
           .map(i => i.currentSrc || i.src || i.dataset.src || '')
           .concat([...box.querySelectorAll('[style*="background"]')]
             .map(e => ((e.getAttribute('style') || '').match(/url\(["']?([^"')]+)/) || [])[1] || ''))
           .find(s => /^https?:/.test(s) && !/\.svg(\?|$)|icon|logo|riyal|sar\.|loyalty/i.test(s));
-        items.push({ name, price, oldPrice: top > price ? top : null, offer, image: img || null,
+        items.push({ name, price, oldPrice: top > price && (top - price) / top <= 0.7 ? top : null, offer, image: img || null,
                      outOfStock: /(sold out|out of stock|نفد|غير متوفر)/i.test(box.innerText), url: href });
       }
       const pages = [...document.querySelectorAll('a[href*="page="]')]
