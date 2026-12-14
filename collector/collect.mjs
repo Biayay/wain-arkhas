@@ -156,6 +156,7 @@ const browser = await chromium.launch();
 // Lulu is not collected here: its site blocks automated browsers, and that block is respected.
 // The phone app keeps its own Lulu list, read while the father uses the app.
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;   // e.g. ONLY=panda,tamimi for a test
+const OUT = process.env.OUT || 'catalog';   // OUT=tamimi writes out/tamimi.json (the Mac's Tamimi run)
 const jobs = [
   ['panda'], ['tamimi'], ['danube', 'dammam'], ['danube', 'khobar'],
 ].filter(([s, b]) => !ONLY || ONLY.includes(s) || ONLY.includes(s + '/' + b)).map(([s, b]) => collect(browser, s, b).then(items => [s, b, items])
@@ -174,7 +175,7 @@ const pack = items => items.map(p => {
 });
 // a store that failed (or came back nearly empty) keeps its list from the previous run
 let previous = { stores: {} };
-try { previous = JSON.parse(await readFile(new URL('./out/catalog.json', import.meta.url), 'utf8')); } catch {}
+try { previous = JSON.parse(await readFile(new URL(`./out/${OUT}.json`, import.meta.url), 'utf8')); } catch {}
 const before = (s, b) => (b ? previous.stores?.[s]?.[b] : previous.stores?.[s]) || [];
 const catalog = { v: 1, updated: new Date().toISOString(), stores: {} };
 for (const [s, b, items] of results) {
@@ -186,7 +187,7 @@ for (const [s, b, items] of results) {
 }
 await mkdir(new URL('./out/', import.meta.url), { recursive: true });
 const json = JSON.stringify(catalog);
-await writeFile(new URL('./out/catalog.json', import.meta.url), json);
-await writeFile(new URL('./out/catalog.json.gz', import.meta.url), gzipSync(json));
+await writeFile(new URL(`./out/${OUT}.json`, import.meta.url), json);
+await writeFile(new URL(`./out/${OUT}.json.gz`, import.meta.url), gzipSync(json));
 const count = results.map(([s, b, i]) => `${s}${b ? '/' + b : ''}=${i.length}`).join(' ');
 log('done in', ((Date.now() - started) / 60000).toFixed(1), 'min:', count, `| ${(json.length / 1e6).toFixed(1)} MB, gz ${(gzipSync(json).length / 1e6).toFixed(1)} MB`);

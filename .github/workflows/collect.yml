@@ -33,6 +33,10 @@ jobs:
       - name: collect
         working-directory: collector
         run: node collect.mjs
+      - name: add Tamimi from the Mac (Tamimi's site shows nothing to these servers)
+        run: |
+          git fetch --depth 1 origin tamimi-data && git show origin/tamimi-data:tamimi.json.gz | gunzip > /tmp/tamimi.json || echo "no Mac list yet"
+          node collector/merge.mjs collector/out/catalog.json /tmp/tamimi.json
       - name: prepare site
         run: |
           mkdir -p site

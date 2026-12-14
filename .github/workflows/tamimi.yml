@@ -1,0 +1,37 @@
+# Runs when the Mac has uploaded a fresh Tamimi list (branch tamimi-data):
+# puts it into the published price list within a couple of minutes.
+name: publish Tamimi
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: collect
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: merge
+        run: |
+          mkdir -p site
+          curl -fsSL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/catalog.json" -o site/catalog.json
+          git fetch --depth 1 origin tamimi-data
+          git show origin/tamimi-data:tamimi.json.gz | gunzip > /tmp/tamimi.json
+          node collector/merge.mjs site/catalog.json /tmp/tamimi.json
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > site/updated.txt
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
