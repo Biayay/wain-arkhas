@@ -41,7 +41,8 @@
         const named = lines.filter(l => /[A-Za-z\u0600-\u06FF]{2}/.test(l) && !skip.test(l) && !/\bSR\b|ر\.س/.test(l));
         if (!named.length) continue;
         let name = named.reduce((x, y) => y.length > x.length ? y : x);
-        const before = lines[lines.indexOf(name) - 1];
+        // the brand line sits just above the name (Tamimi); it can be on every card of a brand search
+        const before = allLines[allLines.indexOf(name) - 1];
         if (before && before.length <= 22 && !/\d/.test(before) && /[A-Za-z\u0600-\u06FF]/.test(before)
             && !name.toLowerCase().includes(before.toLowerCase()) && !skip.test(before)) name = before + ' ' + name;
         let price = Math.min(...nums), top = Math.max(...nums);
