@@ -62,7 +62,7 @@
           .map(i => i.currentSrc || i.src || i.dataset.src || '')
           .concat([...box.querySelectorAll('[style*="background"]')]
             .map(e => ((e.getAttribute('style') || '').match(/url\(["']?([^"')]+)/) || [])[1] || ''))
-          .find(s => /^https?:/.test(s) && !/\.svg(\?|$)|icon|logo|riyal|sar\.|loyalty/i.test(s));
+          .find(s => /^https?:/.test(s) && !/\.svg(\?|$)|icon|logo|riyal|sar\.|loyalty|placeholder|no[-_ ]?(image|picture|photo|img)|default[-_]?image|fallback|\/(plus|minus|add|cart|close|arrow|star|rating|badge)[-_.][^\/]*$/i.test(s));
         items.push({ name, price, oldPrice: top > price && (top - price) / top <= 0.7 ? top : null, offer, image: img || null,
                      outOfStock: /(sold out|out of stock|نفد|غير متوفر)/i.test(box.innerText), url: href });
       }
