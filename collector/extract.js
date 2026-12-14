@@ -17,6 +17,13 @@
           box = box.parentElement;
         }
         done.add(keyOf(href));
+        // a cashback / points badge on the picture shows a number with a riyal sign («3»): it is not the price
+        for (const img of box.querySelectorAll('img')) {
+          if (!/cashback|loyalty|points|reward/i.test((img.getAttribute('src') || '') + (img.getAttribute('srcset') || ''))) continue;
+          let badge = img;
+          while (badge.parentElement && badge.parentElement !== box && badge.parentElement.innerText.trim().length <= 8) badge = badge.parentElement;
+          badge.style.display = 'none';
+        }
         cards.push({ href, box, lines: box.innerText
           .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.')
           .replace(/[\ue000-\uf8ff\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '')  // icon-font glyphs, direction marks
